@@ -1,0 +1,141 @@
+import Foundation
+import CoreData
+import SwiftUI
+
+@MainActor
+class HabitListViewModel: ObservableObject {
+    private let context: NSManagedObjectContext
+    private let dateService: DateService
+
+    @Published var selectedDate: Date
+    @Published var editingHabit: Habit?
+
+    init(context: NSManagedObjectContext, dateService: DateService = .shared) {
+        self.context = context
+        self.dateService = dateService
+        self.selectedDate = dateService.currentDayKey()
+    }
+
+    // MARK: - Date Operations
+
+    var isToday: Bool {
+        dateService.isToday(selectedDate)
+    }
+
+    var isPastDate: Bool {
+        dateService.isPastDate(selectedDate)
+    }
+
+    var canEditDate: Bool {
+        !isPastDate
+    }
+
+    // MARK: - Habit CRUD Operations
+
+    /// Creates a new habit
+    func createHabit(name: String) {
+        let habit = Habit(context: context)
+        habit.id = UUID()
+        habit.name = name
+        habit.createdAt = Date()
+        habit.sortOrder = 0
+
+        saveContext()
+    }
+
+    /// Updates an existing habit's name
+    func updateHabit(_ habit: Habit, name: String) {
+        habit.name = name
+        saveContext()
+    }
+
+    /// Deletes a habit and all its logs
+    func deleteHabit(_ habit: Habit) {
+        context.delete(habit)
+        saveContext()
+    }
+
+    // MARK: - Log Operations
+
+    /// Toggles the completion status of a habit for the selected date
+    func toggleCompletion(for habit: Habit) {
+        // Prevent editing past dates
+        guard canEditDate else { return }
+
+        let normalizedDate = dateService.startOfDay(for: selectedDate)
+        let log = fetchOrCreateLog(for: habit, on: normalizedDate)
+
+        // Toggle completion
+        log.completed.toggle()
+
+        if log.completed {
+            log.completedAt = Date()
+        } else {
+            log.completedAt = nil
+        }
+
+        saveContext()
+    }
+
+    /// Fetches the log for a specific habit and date
+    func fetchLog(for habit: Habit, on date: Date) -> DailyLog? {
+        let normalizedDate = dateService.startOfDay(for: date)
+        let request = DailyLog.fetchRequest(for: habit, on: normalizedDate)
+
+        do {
+            return try context.fetch(request).first
+        } catch {
+            print("Failed to fetch log: \(error)")
+            return nil
+        }
+    }
+
+    /// Checks if a habit is completed on a specific date
+    func isCompleted(_ habit: Habit, on date: Date) -> Bool {
+        fetchLog(for: habit, on: date)?.completed ?? false
+    }
+
+    /// Returns the completion count for the selected date
+    func completionCount(for habits: [Habit]) -> (completed: Int, total: Int) {
+        let completed = habits.filter { isCompleted($0, on: selectedDate) }.count
+        return (completed, habits.count)
+    }
+
+    // MARK: - Private Helpers
+
+    /// Fetches or creates a log for a specific habit and date
+    private func fetchOrCreateLog(for habit: Habit, on date: Date) -> DailyLog {
+        let normalizedDate = dateService.startOfDay(for: date)
+
+        // Try to fetch existing log
+        if let existingLog = fetchLog(for: habit, on: normalizedDate) {
+            return existingLog
+        }
+
+        // Create new log
+        let newLog = DailyLog(context: context)
+        newLog.id = UUID()
+        newLog.date = normalizedDate
+        newLog.completed = false
+        newLog.habit = habit
+
+        return newLog
+    }
+
+    /// Saves the Core Data context
+    private func saveContext() {
+        guard context.hasChanges else { return }
+
+        do {
+            try context.save()
+        } catch {
+            print("Failed to save context: \(error)")
+
+            // Log more details in debug
+            #if DEBUG
+            let nsError = error as NSError
+            print("Error details: \(nsError), \(nsError.userInfo)")
+            #endif
+        }
+    }
+}
