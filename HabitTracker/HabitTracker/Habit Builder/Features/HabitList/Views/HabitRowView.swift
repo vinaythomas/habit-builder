@@ -17,21 +17,41 @@ struct HabitRowView: View {
     var body: some View {
         if !habit.isDeleted {
             HStack(spacing: Theme.Spacing.standard) {
-                // Checkbox
+                // Checkbox zone (left 20%)
                 CheckboxView(
                     isCompleted: isCompleted,
                     isDisabled: isDisabled,
                     action: onToggle
                 )
+                .frame(width: 44, height: 44)
 
-                // Habit name
-                Text(habit.name)
-                    .font(Theme.Typography.body)
-                    .foregroundColor(isDisabled ? Theme.Colors.secondaryText : Theme.Colors.primaryText)
-                    .lineLimit(2)
-                    .opacity(isDisabled ? 0.6 : 1.0)
+                // Habit name and streak
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(habit.name)
+                        .font(Theme.Typography.body)
+                        .foregroundColor(isDisabled ? Theme.Colors.secondaryText : Theme.Colors.primaryText)
+                        .lineLimit(2)
+                        .opacity(isDisabled ? 0.6 : 1.0)
+
+                    // Streak or "New" badge
+                    if habit.isNewHabit {
+                        Text("New")
+                            .font(Theme.Typography.footnote)
+                            .foregroundColor(Theme.Colors.secondaryText)
+                    } else if habit.currentStreak > 0 {
+                        Text("\(habit.currentStreak) \(habit.currentStreak == 1 ? "day" : "days")")
+                            .font(Theme.Typography.footnote)
+                            .foregroundColor(Theme.Colors.secondaryText)
+                    }
+                }
 
                 Spacer()
+
+                // Chevron indicator
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(Theme.Colors.secondaryText.opacity(0.6))
+                    .padding(.trailing, 4)
             }
             .padding(Constants.cardPadding)
             .background(Theme.Colors.cardBackground)

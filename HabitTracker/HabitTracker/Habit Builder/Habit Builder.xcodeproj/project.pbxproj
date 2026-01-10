@@ -25,6 +25,9 @@
 		28F5AA012F10F4DE0060DF26 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F5A9DD2F106A860060DF26 /* SettingsView.swift */; };
 		28F5AA022F10F4DE0060DF26 /* AddHabitView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F5A9D42F106A860060DF26 /* AddHabitView.swift */; };
 		28F5AA032F10F4DE0060DF26 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F5A9DB2F106A860060DF26 /* SettingsViewModel.swift */; };
+		28F5AA0B2F12D70E0060DF26 /* HabitDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F5AA082F12D70E0060DF26 /* HabitDetailView.swift */; };
+		28F5AA0C2F12D70E0060DF26 /* HabitDetailViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F5AA062F12D70E0060DF26 /* HabitDetailViewModel.swift */; };
+		28F5AA0E2F12D9440060DF26 /* MonthlyCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 28F5AA0D2F12D9440060DF26 /* MonthlyCalendarView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +69,9 @@
 		28F5A9D82F106A860060DF26 /* HabitRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitRowView.swift; sourceTree = "<group>"; };
 		28F5A9DB2F106A860060DF26 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		28F5A9DD2F106A860060DF26 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		28F5AA062F12D70E0060DF26 /* HabitDetailViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDetailViewModel.swift; sourceTree = "<group>"; };
+		28F5AA082F12D70E0060DF26 /* HabitDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDetailView.swift; sourceTree = "<group>"; };
+		28F5AA0D2F12D9440060DF26 /* MonthlyCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthlyCalendarView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -171,6 +177,7 @@
 		28F5A9CC2F106A750060DF26 /* Components */ = {
 			isa = PBXGroup;
 			children = (
+				28F5AA0D2F12D9440060DF26 /* MonthlyCalendarView.swift */,
 				28F5A9CA2F106A750060DF26 /* CardView.swift */,
 				28F5A9CB2F106A750060DF26 /* CheckboxView.swift */,
 			);
@@ -243,10 +250,36 @@
 		28F5A9E02F106A860060DF26 /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				28F5AA0A2F12D70E0060DF26 /* HabitDetail */,
 				28F5A9DA2F106A860060DF26 /* HabitList */,
 				28F5A9DF2F106A860060DF26 /* Settings */,
 			);
 			path = Features;
+			sourceTree = "<group>";
+		};
+		28F5AA072F12D70E0060DF26 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				28F5AA062F12D70E0060DF26 /* HabitDetailViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		28F5AA092F12D70E0060DF26 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				28F5AA082F12D70E0060DF26 /* HabitDetailView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		28F5AA0A2F12D70E0060DF26 /* HabitDetail */ = {
+			isa = PBXGroup;
+			children = (
+				28F5AA072F12D70E0060DF26 /* ViewModels */,
+				28F5AA092F12D70E0060DF26 /* Views */,
+			);
+			path = HabitDetail;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -388,6 +421,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				28F5A9C32F106A2B0060DF26 /* HabitTracker.xcdatamodeld in Sources */,
+				28F5AA0E2F12D9440060DF26 /* MonthlyCalendarView.swift in Sources */,
 				28F5A9EF2F10F4DE0060DF26 /* HabitRowView.swift in Sources */,
 				28F5A9F02F10F4DE0060DF26 /* DailyLog+CoreData.swift in Sources */,
 				28F5A9F12F10F4DE0060DF26 /* DateNavigationView.swift in Sources */,
@@ -396,6 +430,8 @@
 				28F5A9F42F10F4DE0060DF26 /* NotificationManager.swift in Sources */,
 				28F5A9F52F10F4DE0060DF26 /* EmptyStateView.swift in Sources */,
 				28F5A9F62F10F4DE0060DF26 /* HabitListViewModel.swift in Sources */,
+				28F5AA0B2F12D70E0060DF26 /* HabitDetailView.swift in Sources */,
+				28F5AA0C2F12D70E0060DF26 /* HabitDetailViewModel.swift in Sources */,
 				28F5A9F72F10F4DE0060DF26 /* CardView.swift in Sources */,
 				28F5A9F82F10F4DE0060DF26 /* PersistenceController.swift in Sources */,
 				28F5A9FC2F10F4DE0060DF26 /* DateService.swift in Sources */,

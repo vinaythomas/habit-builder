@@ -26,6 +26,60 @@ public class Habit: NSManagedObject, Identifiable {
     func isCompleted(on date: Date) -> Bool {
         log(for: date)?.completed ?? false
     }
+
+    // MARK: - Streak Calculations
+
+    /// Returns the current streak for this habit (consecutive days completed up to today)
+    var currentStreak: Int {
+        let today = DateService.shared.currentDayKey()
+        let completedLogs = logsArray.filter { $0.completed }
+
+        guard !completedLogs.isEmpty else { return 0 }
+
+        // Check if today or yesterday is completed (streak must be active)
+        let todayCompleted = completedLogs.contains { Calendar.current.isDate($0.date, inSameDayAs: today) }
+        let yesterdayDate = DateService.shared.date(byAdding: -1, to: today) ?? today
+        let yesterdayCompleted = completedLogs.contains { Calendar.current.isDate($0.date, inSameDayAs: yesterdayDate) }
+
+        guard todayCompleted || yesterdayCompleted else { return 0 }
+
+        // Count backwards from the most recent completion
+        var streak = 0
+        var currentDate = todayCompleted ? today : yesterdayDate
+
+        while true {
+            let hasLog = completedLogs.contains { Calendar.current.isDate($0.date, inSameDayAs: currentDate) }
+            guard hasLog else { break }
+
+            streak += 1
+
+            guard let previousDate = DateService.shared.date(byAdding: -1, to: currentDate) else { break }
+            guard previousDate >= DateService.shared.startOfDay(for: createdAt) else { break }
+
+            currentDate = previousDate
+        }
+
+        return streak
+    }
+
+    /// Returns true if this habit is newly created (created today with no completions)
+    var isNewHabit: Bool {
+        let today = DateService.shared.currentDayKey()
+        let createdToday = Calendar.current.isDate(createdAt, inSameDayAs: today)
+        let hasCompletions = logsArray.contains { $0.completed }
+        return createdToday && !hasCompletions
+    }
+
+    /// Returns the count of completions this month
+    func completionsThisMonth(for date: Date = Date()) -> Int {
+        let calendar = Calendar.current
+        let monthStart = calendar.date(from: calendar.dateComponents([.year, .month], from: date))!
+        let monthEnd = calendar.date(byAdding: DateComponents(month: 1, day: -1), to: monthStart)!
+
+        return logsArray.filter { log in
+            log.completed && log.date >= monthStart && log.date <= monthEnd
+        }.count
+    }
 }
 
 // MARK: - Fetch Request

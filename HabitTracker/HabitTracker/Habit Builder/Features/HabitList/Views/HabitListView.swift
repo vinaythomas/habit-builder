@@ -43,6 +43,9 @@ struct HabitListView: View {
                     }
                 }
             }
+            .navigationDestination(for: Habit.self) { habit in
+                HabitDetailView(habit: habit, context: viewContext)
+            }
             .navigationTitle("Habit Builder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -76,22 +79,25 @@ struct HabitListView: View {
             ScrollView {
                 LazyVStack(spacing: Theme.Spacing.xs) { // Tighter spacing: 8px
                     ForEach(habits) { habit in
-                        HabitRowView(
-                            habit: habit,
-                            isCompleted: viewModel.isCompleted(habit, on: viewModel.selectedDate),
-                            isDisabled: viewModel.isPastDate,
-                            onToggle: {
-                                viewModel.toggleCompletion(for: habit)
-                            },
-                            onDelete: {
-                                viewModel.deleteHabit(habit)
-                            },
-                            onEdit: {
-                                habitName = habit.name
-                                viewModel.editingHabit = habit
-                                isAddingHabit = true
-                            }
-                        )
+                        NavigationLink(value: habit) {
+                            HabitRowView(
+                                habit: habit,
+                                isCompleted: viewModel.isCompleted(habit, on: viewModel.selectedDate),
+                                isDisabled: viewModel.isPastDate,
+                                onToggle: {
+                                    viewModel.toggleCompletion(for: habit)
+                                },
+                                onDelete: {
+                                    viewModel.deleteHabit(habit)
+                                },
+                                onEdit: {
+                                    habitName = habit.name
+                                    viewModel.editingHabit = habit
+                                    isAddingHabit = true
+                                }
+                            )
+                        }
+                        .buttonStyle(PlainButtonStyle())
                         .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
