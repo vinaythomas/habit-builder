@@ -1,5 +1,6 @@
 import Foundation
 import UserNotifications
+import CoreData
 
 /// Manages local notifications for daily habit reminders
 @MainActor
@@ -24,10 +25,6 @@ class NotificationManager: ObservableObject {
             let granted = try await notificationCenter.requestAuthorization(options: [.alert, .sound, .badge])
             isAuthorized = granted
 
-            if granted {
-                await scheduleDailyReminder()
-            }
-
             return granted
         } catch {
             print("Notification authorization error: \(error)")
@@ -41,48 +38,61 @@ class NotificationManager: ObservableObject {
         isAuthorized = settings.authorizationStatus == .authorized
     }
 
-    // MARK: - Scheduling
+    // MARK: - Per-Habit Scheduling
 
-    /// Schedules the daily 10 AM reminder
-    func scheduleDailyReminder() async {
-        // Cancel existing notifications
-        notificationCenter.removePendingNotificationRequests(withIdentifiers: [Constants.notificationIdentifier])
+    /// Schedules a notification for a specific habit
+    func scheduleNotification(for habit: Habit) async {
+        guard habit.reminderEnabled,
+              let reminderTime = habit.reminderTime else {
+            return
+        }
 
-        // Create notification content
+        let settings = await notificationCenter.notificationSettings()
+        guard settings.authorizationStatus == .authorized else { return }
+
+        // Cancel existing notification for this habit
+        notificationCenter.removePendingNotificationRequests(withIdentifiers: [habit.id!.uuidString])
+
         let content = UNMutableNotificationContent()
-        content.title = Constants.notificationTitle
-        content.body = Constants.notificationBody
+        content.title = "Time to \(habit.name ?? "complete your habit")!"
         content.sound = .default
-        content.badge = 1
+        content.badge = 0
 
-        // Create date components for 10 AM
-        var dateComponents = DateComponents()
-        dateComponents.hour = Constants.notificationHour
-        dateComponents.minute = Constants.notificationMinute
+        let components = Calendar.current.dateComponents([.hour, .minute], from: reminderTime)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
+        let request = UNNotificationRequest(identifier: habit.id!.uuidString, content: content, trigger: trigger)
 
-        // Create trigger (repeats daily)
-        let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
+        try? await notificationCenter.add(request)
+    }
 
-        // Create request
-        let request = UNNotificationRequest(
-            identifier: Constants.notificationIdentifier,
-            content: content,
-            trigger: trigger
-        )
+    /// Cancels the notification for a specific habit
+    func cancelNotification(for habit: Habit) {
+        notificationCenter.removePendingNotificationRequests(withIdentifiers: [habit.id!.uuidString])
+    }
 
-        // Schedule notification
-        do {
-            try await notificationCenter.add(request)
-            print("Daily reminder scheduled for \(Constants.notificationHour):\(String(format: "%02d", Constants.notificationMinute)) AM")
-        } catch {
-            print("Failed to schedule notification: \(error)")
+    /// Cancels all habit notifications
+    func cancelAllHabitNotifications() {
+        notificationCenter.removeAllPendingNotificationRequests()
+    }
+
+    /// Reschedules notifications for all habits with reminders enabled
+    func rescheduleAllHabitNotifications(habits: [Habit]) async {
+        for habit in habits where habit.reminderEnabled {
+            await scheduleNotification(for: habit)
         }
     }
 
-    /// Cancels the daily reminder
-    func cancelDailyReminder() {
-        notificationCenter.removePendingNotificationRequests(withIdentifiers: [Constants.notificationIdentifier])
-        print("Daily reminder cancelled")
+    /// Gets the current authorization status
+    func getAuthorizationStatus() async -> UNAuthorizationStatus {
+        let settings = await notificationCenter.notificationSettings()
+        return settings.authorizationStatus
+    }
+
+    /// Opens iOS Settings app
+    func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            UIApplication.shared.open(url)
+        }
     }
 
     // MARK: - Badge Management
@@ -92,6 +102,25 @@ class NotificationManager: ObservableObject {
         Task {
             await UNUserNotificationCenter.current().setBadgeCount(0)
         }
+    }
+
+    // MARK: - Migration
+
+    /// Migrates from old single notification to new per-habit system
+    func migrateFromOldNotificationSystem() async {
+        // Cancel old notification
+        notificationCenter.removePendingNotificationRequests(withIdentifiers: [Constants.notificationIdentifier])
+
+        // Migrate settings
+        if UserDefaults.standard.object(forKey: "notificationsEnabled") != nil {
+            let oldEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled")
+            UserDefaults.standard.removeObject(forKey: "notificationsEnabled")
+            UserDefaults.standard.set(oldEnabled, forKey: "allNotificationsEnabled")
+            print("Migrated notification settings from old system (was: \(oldEnabled))")
+        }
+
+        UserDefaults.standard.set(true, forKey: "notificationSystemMigrated")
+        print("Notification system migration complete")
     }
 
     // MARK: - Debug Helpers

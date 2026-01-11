@@ -79,10 +79,13 @@ Main Screen (Daily Habit List)
 - Tap "+ Add habit" button
 - Text field appears inline
 - Enter habit name (e.g., "Walk 10k steps" or "No sugar today")
+- **Optional: Set reminder** via toggle and time picker
 - Tap "Save"
 - Habit appears in daily list immediately
 - **No type selection needed**—user phrases the habit however makes sense to them
 - **Character limit**: 60 characters maximum
+- **Soft limit**: Warning shown when adding 11th habit (doesn't block, just warns about focus)
+- Warning message: "You have 10 habits. Research shows focusing on fewer habits leads to better success. Are you sure you want to add more?"
 
 ### 2. Edit Habit
 - Long-press on habit name
@@ -126,20 +129,29 @@ Main Screen (Daily Habit List)
 - User starts fresh each morning
 - **If app is open at midnight**: No auto-refresh, date changes on next app open
 
-### 8. Daily Notification
-- **Fixed time: 10:00 AM every day**
-- Simple message: "Time to log today's habits"
-- Tapping notification opens app to today's view
-- **Default: ON** (works immediately, no setup required)
+### 8. Habit Reminders (Per-Habit Notifications)
+- Each habit can have **one optional daily reminder**
+- User sets specific time via time picker in habit edit screen
+- **Default: OFF** (user must explicitly enable per habit)
+- Reminder message format: "Time to [habit name]"
+- Tapping notification opens app to main screen
+- Uses iOS local notifications (no server required)
+- Daily repeating schedule
 
-### 9. Notification Toggle
-- Simple ON/OFF switch in Settings screen
-- Accessible via small settings icon (top right of main screen)
-- No time customization, no other notification settings
+### 9. Notification Settings
+- **Master toggle** in Settings screen: "All Notifications" ON/OFF
+- When master toggle OFF: Disables all habit reminders
+- When master toggle ON: Individual habits can enable/disable their own reminders
+- Each habit's reminder can be toggled independently
+- Permission request shown when user enables first reminder
+- If permission denied: Alert directs user to iOS Settings
 
 ### 10. Settings Screen
 - Accessed via settings icon on main screen
-- **Notification toggle**: Turn daily 10 AM reminder ON/OFF
+- **Notifications section:**
+  - Master toggle: "All Notifications" ON/OFF
+  - When OFF: Disables all habit reminders
+  - When ON: Individual habits control their own reminders
 - **About section**: 
   - App version number
   - Privacy Policy link
@@ -241,8 +253,10 @@ Main Screen (Daily Habit List)
 - **Data storage**: Local only (CoreData or UserDefaults), no cloud sync
 - **Monetization**: Handled via Apple's StoreKit (one-time purchase or subscription)
 - **Offline functionality**: Must work without internet connection (always works since it's local-first)
-- **App permissions**: Only notification permission required
+- **App permissions**: Notification permission (requested when user enables first reminder)
 - **Dark mode**: Automatically follows system dark/light mode preference (no manual toggle needed)
+- **Notifications**: iOS local notifications (UNUserNotificationCenter), no server required
+- **Notification limit**: iOS allows 64 pending local notifications per app (more than sufficient for typical usage)
 
 ### Design & UX
 - **Accessibility**: Screen reader support, minimum tap target sizes, sufficient contrast
@@ -251,12 +265,15 @@ Main Screen (Daily Habit List)
 - **First launch**: One line of copy + option to add first habit (e.g., "Start building better habits. Add your first one below.")
 
 ### Edge Cases & Rules
-- **Timezone handling**: Habits tied to calendar date in current timezone (no shifting when traveling)
-- **Habit limit**: No hard limit initially (consider soft cap at 15-20 habits to prevent overwhelm)
+- **Timezone handling**: Habits tied to calendar date in current timezone; notifications use local time (7 AM reminder fires at 7 AM wherever user is)
+- **Habit limit**: Soft limit at 10 habits (shows warning: "You have 10 habits. Research shows focusing on fewer habits leads to better success."); no hard block, user can add more
 - **Habit name length**: 60 character maximum
 - **Deletion confirmation**: Swipe to reveal delete button, tap to confirm (two-step process)
 - **Midnight transition**: No auto-refresh if app is open; date changes on next app open
 - **Habit order**: Habits appear in creation order (first created = top of list)
+- **Notification permission denied**: Show alert directing user to iOS Settings; reminder toggle remains but notifications won't fire
+- **64 notification limit**: iOS limit is 64 pending notifications per app; if user approaches limit, show warning (unlikely scenario)
+- **App deletion/reinstall**: iOS clears notifications on app deletion; user must re-enable reminders after reinstall (expected behavior)
 
 ---
 

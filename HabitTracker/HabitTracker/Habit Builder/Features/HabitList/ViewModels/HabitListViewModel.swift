@@ -43,24 +43,48 @@ class HabitListViewModel: ObservableObject {
     // MARK: - Habit CRUD Operations
 
     /// Creates a new habit
-    func createHabit(name: String) {
+    func createHabit(name: String, reminderEnabled: Bool = false, reminderTime: Date? = nil) {
         let habit = Habit(context: context)
         habit.id = UUID()
         habit.name = name
         habit.createdAt = Date()
         habit.sortOrder = 0
+        habit.reminderEnabled = reminderEnabled
+        habit.reminderTime = reminderTime
 
         saveContext()
+
+        // Schedule notification if enabled
+        if reminderEnabled {
+            Task {
+                await NotificationManager.shared.scheduleNotification(for: habit)
+            }
+        }
     }
 
-    /// Updates an existing habit's name
-    func updateHabit(_ habit: Habit, name: String) {
+    /// Updates an existing habit
+    func updateHabit(_ habit: Habit, name: String, reminderEnabled: Bool, reminderTime: Date?) {
         habit.name = name
+        habit.reminderEnabled = reminderEnabled
+        habit.reminderTime = reminderTime
+
         saveContext()
+
+        // Update notification
+        if reminderEnabled {
+            Task {
+                await NotificationManager.shared.scheduleNotification(for: habit)
+            }
+        } else {
+            NotificationManager.shared.cancelNotification(for: habit)
+        }
     }
 
     /// Deletes a habit and all its logs
     func deleteHabit(_ habit: Habit) {
+        // NEW: Cancel notification before deleting
+        NotificationManager.shared.cancelNotification(for: habit)
+
         context.delete(habit)
         saveContext()
     }

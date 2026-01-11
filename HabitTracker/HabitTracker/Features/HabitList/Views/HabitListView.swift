@@ -13,6 +13,8 @@ struct HabitListView: View {
 
     @State private var isAddingHabit = false
     @State private var habitName = ""
+    @State private var showLimitWarning = false
+    @State private var pendingHabitName = ""
 
     init(context: NSManagedObjectContext) {
         _viewModel = StateObject(wrappedValue: HabitListViewModel(context: context))
@@ -43,6 +45,14 @@ struct HabitListView: View {
                             .foregroundColor(Theme.Colors.secondaryText)
                     }
                 }
+            }
+            .alert("You have \(Constants.habitSoftLimit) habits", isPresented: $showLimitWarning) {
+                Button("Add Anyway") {
+                    proceedWithHabitCreation()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Research shows focusing on fewer habits leads to better success. Are you sure you want to add more?")
             }
         }
     }
@@ -94,7 +104,7 @@ struct HabitListView: View {
                                     viewModel.updateHabit(editingHabit, name: name)
                                     viewModel.editingHabit = nil
                                 } else {
-                                    viewModel.createHabit(name: name)
+                                    handleCreateHabit(name: name)
                                 }
                             },
                             onCancel: {
@@ -109,6 +119,22 @@ struct HabitListView: View {
                 .padding(.bottom, Theme.Spacing.large)
             }
         }
+    }
+
+    // MARK: - Actions
+
+    private func handleCreateHabit(name: String) {
+        if habits.count >= Constants.habitSoftLimit {
+            pendingHabitName = name
+            showLimitWarning = true
+        } else {
+            viewModel.createHabit(name: name)
+        }
+    }
+
+    private func proceedWithHabitCreation() {
+        viewModel.createHabit(name: pendingHabitName)
+        pendingHabitName = ""
     }
 
     // MARK: - Completion Counter

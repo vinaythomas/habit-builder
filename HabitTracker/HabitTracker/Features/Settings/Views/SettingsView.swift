@@ -2,24 +2,34 @@ import SwiftUI
 
 /// Settings screen with notification toggle and about section
 struct SettingsView: View {
-    @StateObject private var viewModel = SettingsViewModel()
+    @StateObject private var viewModel: SettingsViewModel
     @Environment(\.dismiss) private var dismiss
+
+    init() {
+        _viewModel = StateObject(wrappedValue: SettingsViewModel(
+            context: PersistenceController.shared.container.viewContext
+        ))
+    }
 
     var body: some View {
         Form {
             // Notifications Section
             Section {
-                Toggle("Daily Reminder", isOn: $viewModel.notificationsEnabled)
+                Toggle("All Notifications", isOn: $viewModel.allNotificationsEnabled)
 
-                if viewModel.notificationsEnabled {
-                    Text("You'll receive a reminder at \(Constants.notificationHour):00 AM every day.")
+                if viewModel.allNotificationsEnabled {
+                    Text("Individual habit reminders can be set when adding or editing habits.")
+                        .font(Theme.Typography.caption)
+                        .foregroundColor(Theme.Colors.secondaryText)
+                } else {
+                    Text("Notification reminders are disabled for all habits.")
                         .font(Theme.Typography.caption)
                         .foregroundColor(Theme.Colors.secondaryText)
                 }
             } header: {
                 Text("Notifications")
             } footer: {
-                Text("Enable notifications to get a daily reminder to complete your habits.")
+                Text("Master switch to enable or disable all habit reminder notifications.")
             }
 
             // About Section
@@ -72,6 +82,14 @@ struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
+        .alert("Notifications Disabled", isPresented: $viewModel.showPermissionAlert) {
+            Button("Open Settings") {
+                NotificationManager.shared.openSettings()
+            }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Enable notifications in Settings to use reminders.")
+        }
     }
 }
 

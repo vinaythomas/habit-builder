@@ -15,6 +15,12 @@ import CoreData
                      // Clear badge when app opens
                      notificationManager.clearBadge()
                  }
+                 .task {
+                     // Perform one-time migration from old notification system
+                     if !UserDefaults.standard.bool(forKey: "notificationSystemMigrated") {
+                         await notificationManager.migrateFromOldNotificationSystem()
+                     }
+                 }
          }
      }
  }

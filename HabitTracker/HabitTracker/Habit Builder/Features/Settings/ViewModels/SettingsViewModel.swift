@@ -1,40 +1,71 @@
 import Foundation
 import SwiftUI
+import CoreData
 import Combine
-
 
 /// ViewModel for managing settings
 @MainActor
 class SettingsViewModel: ObservableObject {
-    @Published var notificationsEnabled: Bool {
-        didSet {
-            UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
-            handleNotificationToggle()
-        }
-    }
+    @Published var allNotificationsEnabled: Bool
+    @Published var showPermissionAlert = false
 
     private let notificationManager: NotificationManager
+    private let context: NSManagedObjectContext?
 
-    init(notificationManager: NotificationManager = .shared) {
-        self.notificationManager = notificationManager
-        self.notificationsEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled")
+    init(notificationManager: NotificationManager? = nil, context: NSManagedObjectContext? = nil) {
+        // Initialize @Published property wrapper first
+        let savedValue = UserDefaults.standard.bool(forKey: "allNotificationsEnabled")
+        let hasValue = UserDefaults.standard.object(forKey: "allNotificationsEnabled") != nil
+
+        if hasValue {
+            _allNotificationsEnabled = Published(initialValue: savedValue)
+        } else {
+            // First launch - default to true
+            _allNotificationsEnabled = Published(initialValue: true)
+            UserDefaults.standard.set(true, forKey: "allNotificationsEnabled")
+        }
+
+        // Initialize stored properties (use .shared as fallback inside MainActor context)
+        self.notificationManager = notificationManager ?? .shared
+        self.context = context
+    }
+
+    // MARK: - Public Methods
+
+    func toggleAllNotifications(_ enabled: Bool) {
+        allNotificationsEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: "allNotificationsEnabled")
+        handleAllNotificationsToggle()
     }
 
     // MARK: - Notification Management
 
-    private func handleNotificationToggle() {
+    private func handleAllNotificationsToggle() {
         Task {
-            if notificationsEnabled {
-                let granted = await notificationManager.requestAuthorization()
-                if !granted {
-                    // User denied permission, revert toggle
+            if allNotificationsEnabled {
+                let status = await notificationManager.getAuthorizationStatus()
+                if status == .denied {
                     await MainActor.run {
-                        notificationsEnabled = false
+                        showPermissionAlert = true
+                        allNotificationsEnabled = false
                     }
+                } else {
+                    await rescheduleAllHabits()
                 }
             } else {
-                notificationManager.cancelDailyReminder()
+                notificationManager.cancelAllHabitNotifications()
             }
+        }
+    }
+
+    private func rescheduleAllHabits() async {
+        guard let context = context else { return }
+        let fetchRequest: NSFetchRequest<Habit> = Habit.fetchRequest()
+        do {
+            let habits = try context.fetch(fetchRequest)
+            await notificationManager.rescheduleAllHabitNotifications(habits: habits)
+        } catch {
+            print("Failed to fetch habits: \(error)")
         }
     }
 
@@ -51,20 +82,14 @@ class SettingsViewModel: ObservableObject {
     // MARK: - External Links
 
     func openPrivacyPolicy() {
-     //   if let url = URL(string: Constants.privacyPolicyURL) {
-         //   UIApplication.shared.open(url)
- //       }
+        // Commented out for now
     }
 
-   func openTermsOfService() {
-       // if let url = URL(string: Constants.termsOfServiceURL) {
-         //   UIApplication.shared.open(url)
-    //    }
+    func openTermsOfService() {
+        // Commented out for now
     }
 
     func openSupportEmail() {
-       // if let url = URL(string: "mailto:\(Constants.supportEmail)") {
-         //   UIApplication.shared.open(url)
-  //      }
+        // Commented out for now
     }
 }

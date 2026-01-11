@@ -8,6 +8,8 @@ public class Habit: NSManagedObject, Identifiable {
     @NSManaged public var createdAt: Date
     @NSManaged public var sortOrder: Int16
     @NSManaged public var logs: NSSet?
+    @NSManaged public var reminderEnabled: Bool
+    @NSManaged public var reminderTime: Date?
 
     // MARK: - Convenience Methods
 

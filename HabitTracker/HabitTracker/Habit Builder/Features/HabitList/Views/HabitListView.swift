@@ -13,6 +13,10 @@ struct HabitListView: View {
 
     @State private var isAddingHabit = false
     @State private var habitName = ""
+    @State private var showLimitWarning = false
+    @State private var pendingHabitName = ""
+    @State private var pendingReminderEnabled = false
+    @State private var pendingReminderTime: Date?
 
     init(context: NSManagedObjectContext) {
         _viewModel = StateObject(wrappedValue: HabitListViewModel(context: context))
@@ -57,6 +61,21 @@ struct HabitListView: View {
                             .foregroundColor(Theme.Colors.secondaryText)
                     }
                 }
+            }
+            .alert("You have \(Constants.habitSoftLimit) habits", isPresented: $showLimitWarning) {
+                Button("Add Anyway") {
+                    viewModel.createHabit(name: pendingHabitName, reminderEnabled: pendingReminderEnabled, reminderTime: pendingReminderTime)
+                    pendingHabitName = ""
+                    pendingReminderEnabled = false
+                    pendingReminderTime = nil
+                }
+                Button("Cancel", role: .cancel) {
+                    pendingHabitName = ""
+                    pendingReminderEnabled = false
+                    pendingReminderTime = nil
+                }
+            } message: {
+                Text("Research shows focusing on fewer habits leads to better success. Are you sure you want to add more?")
             }
         }
     }
@@ -138,18 +157,29 @@ struct HabitListView: View {
             isAdding: $isAddingHabit,
             habitName: $habitName,
             isEditMode: viewModel.editingHabit != nil,
-            onSave: { name in
+            initialReminderEnabled: viewModel.editingHabit?.reminderEnabled ?? false,
+            initialReminderTime: viewModel.editingHabit?.reminderTime,
+            onSave: { name, reminderEnabled, reminderTime in
                 if let editingHabit = viewModel.editingHabit {
-                    viewModel.updateHabit(editingHabit, name: name)
+                    viewModel.updateHabit(editingHabit, name: name, reminderEnabled: reminderEnabled, reminderTime: reminderTime)
                     viewModel.editingHabit = nil
                 } else {
-                    viewModel.createHabit(name: name)
+                    // Check habit limit before creating
+                    if habits.count >= Constants.habitSoftLimit {
+                        pendingHabitName = name
+                        pendingReminderEnabled = reminderEnabled
+                        pendingReminderTime = reminderTime
+                        showLimitWarning = true
+                    } else {
+                        viewModel.createHabit(name: name, reminderEnabled: reminderEnabled, reminderTime: reminderTime)
+                    }
                 }
             },
             onCancel: {
                 viewModel.editingHabit = nil
             }
         )
+        .environmentObject(NotificationManager.shared)
         .transition(.opacity.combined(with: .move(edge: .bottom)))
     }
 }

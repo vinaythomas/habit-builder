@@ -39,6 +39,8 @@ class HabitListViewModel: ObservableObject {
         habit.name = name
         habit.createdAt = Date()
         habit.sortOrder = 0
+        habit.reminderEnabled = false  // NEW: Default to no reminder
+        habit.reminderTime = nil        // NEW: No time initially
 
         saveContext()
     }
@@ -51,6 +53,9 @@ class HabitListViewModel: ObservableObject {
 
     /// Deletes a habit and all its logs
     func deleteHabit(_ habit: Habit) {
+        // NEW: Cancel notification before deleting
+        NotificationManager.shared.cancelNotification(for: habit)
+
         context.delete(habit)
         saveContext()
     }

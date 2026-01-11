@@ -4,14 +4,14 @@ import Foundation
 enum Constants {
     // MARK: - Habit Configuration
     static let maxHabitNameLength = 60
-    static let softHabitLimit = 20 // Recommended max for good UX
+    static let habitSoftLimit = 10 // Soft limit warning (per PRD)
 
     // MARK: - Notification Configuration
-    static let notificationIdentifier = "daily-habit-reminder"
-    static let notificationHour = 10
-    static let notificationMinute = 0
-    static let notificationTitle = "Daily Habit Check-in"
-    static let notificationBody = "Time to complete your habits for today!"
+    static let notificationIdentifier = "daily-habit-reminder" // Keep for migration
+
+    // Per-habit reminder defaults
+    static let defaultReminderHour = 7
+    static let defaultReminderMinute = 0
 
     // MARK: - UI Configuration
     static let cardCornerRadius: CGFloat = 12

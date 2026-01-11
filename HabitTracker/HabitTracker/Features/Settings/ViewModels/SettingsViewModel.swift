@@ -1,38 +1,63 @@
 import Foundation
 import SwiftUI
+import CoreData
 
 /// ViewModel for managing settings
 @MainActor
 class SettingsViewModel: ObservableObject {
-    @Published var notificationsEnabled: Bool {
+    @Published var allNotificationsEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(notificationsEnabled, forKey: "notificationsEnabled")
-            handleNotificationToggle()
+            UserDefaults.standard.set(allNotificationsEnabled, forKey: "allNotificationsEnabled")
+            handleAllNotificationsToggle()
         }
     }
 
-    private let notificationManager: NotificationManager
+    @Published var showPermissionAlert = false
 
-    init(notificationManager: NotificationManager = .shared) {
+    private let notificationManager: NotificationManager
+    private let context: NSManagedObjectContext?
+
+    init(notificationManager: NotificationManager = .shared, context: NSManagedObjectContext? = nil) {
         self.notificationManager = notificationManager
-        self.notificationsEnabled = UserDefaults.standard.bool(forKey: "notificationsEnabled")
+        self.context = context
+
+        // Initialize master toggle (default true)
+        if UserDefaults.standard.object(forKey: "allNotificationsEnabled") == nil {
+            UserDefaults.standard.set(true, forKey: "allNotificationsEnabled")
+            self.allNotificationsEnabled = true
+        } else {
+            self.allNotificationsEnabled = UserDefaults.standard.bool(forKey: "allNotificationsEnabled")
+        }
     }
 
     // MARK: - Notification Management
 
-    private func handleNotificationToggle() {
+    private func handleAllNotificationsToggle() {
         Task {
-            if notificationsEnabled {
-                let granted = await notificationManager.requestAuthorization()
-                if !granted {
-                    // User denied permission, revert toggle
+            if allNotificationsEnabled {
+                let status = await notificationManager.getAuthorizationStatus()
+                if status == .denied {
                     await MainActor.run {
-                        notificationsEnabled = false
+                        showPermissionAlert = true
+                        allNotificationsEnabled = false
                     }
+                } else {
+                    await rescheduleAllHabits()
                 }
             } else {
-                notificationManager.cancelDailyReminder()
+                notificationManager.cancelAllHabitNotifications()
             }
+        }
+    }
+
+    private func rescheduleAllHabits() async {
+        guard let context = context else { return }
+        let fetchRequest: NSFetchRequest<Habit> = Habit.fetchRequest()
+        do {
+            let habits = try context.fetch(fetchRequest)
+            await notificationManager.rescheduleAllHabitNotifications(habits: habits)
+        } catch {
+            print("Failed to fetch habits: \(error)")
         }
     }
 
